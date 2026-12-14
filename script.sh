@@ -294,6 +294,17 @@ cat << 'EOF' > index.html
     </section>
   </main>
 
+  <footer class="border-t border-slate-200 dark:border-zinc-800 px-4 lg:px-6 py-4 mt-6">
+    <div class="max-w-[1640px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-500">
+      <p>Built by Nia Aristo</p>
+      <p class="flex items-center gap-3">
+        <a href="https://github.com/naristo" target="_blank" rel="noopener noreferrer" class="hover:text-sky-600 dark:hover:text-sky-400 underline-offset-2 hover:underline">GitHub</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/nia-aristo" target="_blank" rel="noopener noreferrer" class="hover:text-sky-600 dark:hover:text-sky-400 underline-offset-2 hover:underline">LinkedIn</a>
+      </p>
+    </div>
+  </footer>
+
   <!-- THREAD DUMP MODAL -->
   <div id="thread-dump-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-[#181b22] border border-slate-300 dark:border-zinc-700 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden">
@@ -763,6 +774,17 @@ cat << 'EOF' > diagrams/bytebytego-sre-architecture.html
     </aside>
   </main>
 
+  <footer class="border-t-2 border-slate-200 bg-white/90 px-6 py-4 mt-2">
+    <div class="max-w-[1560px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+      <p>Built by Nia Aristo</p>
+      <p class="flex items-center gap-3">
+        <a href="https://github.com/naristo" target="_blank" rel="noopener noreferrer" class="hover:text-slate-900 underline-offset-2 hover:underline">GitHub</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/nia-aristo" target="_blank" rel="noopener noreferrer" class="hover:text-slate-900 underline-offset-2 hover:underline">LinkedIn</a>
+      </p>
+    </div>
+  </footer>
+
   <script>
     const STEPS = [
       { num: 1, title: 'Health Rule Breach & Alert Webhook', boxId: 'box-appd', from: 'box-appd', to: 'box-webhook', color: '#d97706', tag: 'STEP 1 • TRIGGER', summary: 'AppDynamics detects /inquiry breached 2.0% error SLO (3.5% HTTP 504s) and fires a JSON webhook to FastAPI.', code: '{\n  "event_id": "INC-2026-8841",\n  "bt": "/inquiry",\n  "error_rate": "3.5%"\n}' },
@@ -947,6 +969,17 @@ cat << 'END_SRE_ARCH' > diagrams/sre-architecture.html
       </div>
     </section>
   </main>
+
+  <footer class="border-t border-zinc-800 px-6 py-4">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+      <p>Built by Nia Aristo</p>
+      <p class="flex items-center gap-3">
+        <a href="https://github.com/naristo" target="_blank" rel="noopener noreferrer" class="hover:text-sky-400 underline-offset-2 hover:underline">GitHub</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/nia-aristo" target="_blank" rel="noopener noreferrer" class="hover:text-sky-400 underline-offset-2 hover:underline">LinkedIn</a>
+      </p>
+    </div>
+  </footer>
 </body>
 </html>
 END_SRE_ARCH
@@ -989,6 +1022,17 @@ cat << 'END_SRE_WF' > diagrams/sre-workflow.html
       <pre id="state-payload" class="mt-4 rounded-xl bg-zinc-950 border border-zinc-800 p-4 text-[11px] font-mono text-emerald-300 overflow-x-auto"></pre>
     </div>
   </main>
+
+  <footer class="border-t border-zinc-800 px-6 py-4">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+      <p>Built by Nia Aristo</p>
+      <p class="flex items-center gap-3">
+        <a href="https://github.com/naristo" target="_blank" rel="noopener noreferrer" class="hover:text-sky-400 underline-offset-2 hover:underline">GitHub</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/nia-aristo" target="_blank" rel="noopener noreferrer" class="hover:text-sky-400 underline-offset-2 hover:underline">LinkedIn</a>
+      </p>
+    </div>
+  </footer>
 
   <script>
     const STATES = [

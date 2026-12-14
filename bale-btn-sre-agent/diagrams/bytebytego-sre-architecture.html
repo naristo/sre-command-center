@@ -125,6 +125,17 @@
     </aside>
   </main>
 
+  <footer class="border-t-2 border-slate-200 bg-white/90 px-6 py-4 mt-2">
+    <div class="max-w-[1560px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+      <p>Built by Nia Aristo</p>
+      <p class="flex items-center gap-3">
+        <a href="https://github.com/naristo" target="_blank" rel="noopener noreferrer" class="hover:text-slate-900 underline-offset-2 hover:underline">GitHub</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://www.linkedin.com/in/nia-aristo" target="_blank" rel="noopener noreferrer" class="hover:text-slate-900 underline-offset-2 hover:underline">LinkedIn</a>
+      </p>
+    </div>
+  </footer>
+
   <script>
     const STEPS = [
       { num: 1, title: 'Health Rule Breach & Alert Webhook', boxId: 'box-appd', from: 'box-appd', to: 'box-webhook', color: '#d97706', tag: 'STEP 1 • TRIGGER', summary: 'AppDynamics detects /inquiry breached 2.0% error SLO (3.5% HTTP 504s) and fires a JSON webhook to FastAPI.', code: '{\n  "event_id": "INC-2026-8841",\n  "bt": "/inquiry",\n  "error_rate": "3.5%"\n}' },
