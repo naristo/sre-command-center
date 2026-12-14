@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sre-agent
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sre-agent-sa
+  namespace: sre-agent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: sre-agent-banking-observer
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "statefulsets"]
+    verbs: ["get", "list", "watch", "patch"]
+  - apiGroups: ["route.openshift.io"]
+    resources: ["routes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: sre-agent-banking-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: sre-agent-banking-observer
+subjects:
+  - kind: ServiceAccount
+    name: sre-agent-sa
+    namespace: sre-agent
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-triage-agent
+  namespace: sre-agent
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sre-triage-agent
+  template:
+    metadata:
+      labels:
+        app: sre-triage-agent
+    spec:
+      serviceAccountName: sre-agent-sa
+      containers:
+        - name: agent
+          image: image-registry.openshift-image-registry.svc:5000/sre-agent/sre-triage-agent:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: LLM_BASE_URL
+              value: "http://vllm-sre.ai-local.svc:8000/v1"
+            - name: LLM_MODEL
+              value: "Qwen/Qwen2.5-32B-Instruct-AWQ"
+            - name: APPD_MCP_URL
+              value: "http://appdynamics-mcp.sre-agent.svc:8080/sse"
+            - name: OCP_MCP_URL
+              value: "http://openshift-mcp.sre-agent.svc:8080/sse"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sre-triage-agent
+  namespace: sre-agent
+spec:
+  selector:
+    app: sre-triage-agent
+  ports:
+    - port: 80
+      targetPort: 8000
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: sre-triage-agent
+  namespace: sre-agent
+spec:
+  to:
+    kind: Service
+    name: sre-triage-agent
+  tls:
+    termination: edge

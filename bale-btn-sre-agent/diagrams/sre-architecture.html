@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bale BTN — 4-Layer Agentic SRE Stack</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #09090b; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    @keyframes beamPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    .beam { animation: beamPulse 2.4s ease-in-out infinite; }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased">
+  <header class="border-b border-zinc-800 px-6 py-5">
+    <div class="max-w-6xl mx-auto">
+      <p class="text-[11px] font-mono uppercase tracking-widest text-sky-400">Bale BTN • OpenShift Prod</p>
+      <h1 class="text-2xl font-extrabold mt-1">Agentic SRE &amp; Local LLM Stack</h1>
+      <p class="text-sm text-zinc-400 mt-1">Four-layer control plane from production telemetry to HITL remediation.</p>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-4">
+    <section class="rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-950/30 via-zinc-900 to-zinc-900 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-mono font-bold text-amber-400 uppercase tracking-wider">Layer 4 • Human-in-the-Loop (HITL) Governance &amp; Command Center</span>
+        <span class="text-[11px] font-mono text-zinc-400">RBAC + Audit Trail</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+          <div class="text-xs font-bold text-white">Bale BTN SRE Command Center</div>
+          <p class="text-[11px] text-zinc-400 mt-1">Real-time Mobile RUM + APM topology map, pod metrics, and 1-click remediation approvals.</p>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+          <div class="text-xs font-bold text-white">Signed Approval Gate</div>
+          <p class="text-[11px] text-zinc-400 mt-1">Blocks mutating MCP calls (rollout restart, feature flags) until an on-call SRE approves.</p>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+          <div class="text-xs font-bold text-white">ChatOps &amp; ITSM Sync</div>
+          <p class="text-[11px] text-zinc-400 mt-1">Posts structured RCA cards to MS Teams / Slack and logs Change Tickets automatically.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="text-center font-mono text-xs text-sky-400 beam">▲ Structured RCA JSON &amp; Signed Remediation Commands ▼</div>
+
+    <section class="rounded-2xl border border-purple-500/40 bg-gradient-to-r from-purple-950/35 via-zinc-900 to-zinc-900 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-mono font-bold text-purple-300 uppercase tracking-wider">Layer 3 • Air-Gapped Cognitive &amp; Orchestration Plane</span>
+        <span class="text-[11px] font-mono text-purple-300">On-Prem NVIDIA L40S / H100</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+          <div class="text-xs font-bold text-white">FastAPI Webhook &amp; Triage Engine</div>
+          <p class="text-[11px] text-zinc-400 mt-1">Ingests AppDynamics Health Rule breaches and orchestrates multi-hop graph isolation.</p>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-purple-500/40 p-3.5">
+          <div class="text-xs font-bold text-purple-200">vLLM Inference Server</div>
+          <p class="text-[11px] text-zinc-400 mt-1">Serves <code class="text-purple-300">Qwen2.5-32B-Instruct-AWQ</code> over OpenAI-compatible internal cluster API.</p>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+          <div class="text-xs font-bold text-white">Deterministic PII Redactor</div>
+          <p class="text-[11px] text-zinc-400 mt-1">Strips customer NIK, CIF, PAN, and account numbers prior to LLM context injection.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="text-center font-mono text-xs text-indigo-400 beam">▲ MCP Tool Calls &amp; Normalized Telemetry Context (SSE / JSON-RPC) ▼</div>
+
+    <section class="rounded-2xl border border-indigo-500/40 bg-gradient-to-r from-indigo-950/35 via-zinc-900 to-zinc-900 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-mono font-bold text-indigo-300 uppercase tracking-wider">Layer 2 • Model Context Protocol (MCP) Tool Abstraction</span>
+        <span class="text-[11px] font-mono text-zinc-400">Least-Privilege ServiceAccounts</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+          <div class="text-xs font-bold text-sky-300">AppDynamics MCP Server</div>
+          <p class="text-[11px] font-mono text-zinc-400 mt-1">get_business_transaction_metrics()<br/>get_snapshots() • get_mobile_rum()</p>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+          <div class="text-xs font-bold text-emerald-300">Red Hat OpenShift MCP Server</div>
+          <p class="text-[11px] font-mono text-zinc-400 mt-1">pods_list_in_namespace()<br/>events_list() • rollout_restart()</p>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3.5">
+          <div class="text-xs font-bold text-amber-300">Splunk &amp; Core Telemetry MCP</div>
+          <p class="text-[11px] font-mono text-zinc-400 mt-1">search_singularity_guid()<br/>check_atag_port_5000_health()</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="text-center font-mono text-xs text-emerald-400 beam">▲ Live Production Metrics, Traces, Pod Logs &amp; Core Banking Health ▼</div>
+
+    <section class="rounded-2xl border border-sky-500/40 bg-gradient-to-r from-sky-950/35 via-zinc-900 to-zinc-900 p-5">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs font-mono font-bold text-sky-300 uppercase tracking-wider">Layer 1 • Bale BTN Production Topology</span>
+        <span class="text-[11px] font-mono text-zinc-400">End-to-End Business Journey</span>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3">
+          <div class="font-bold text-white">Bale BTN iOS &amp; Android</div>
+          <div class="text-[11px] text-zinc-400 mt-1">v4.8.2 Mobile RUM SDK</div>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3">
+          <div class="font-bold text-white">OpenShift Microservices</div>
+          <div class="text-[11px] text-zinc-400 mt-1">bale-bff, bale-qris, apigw, esb</div>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3">
+          <div class="font-bold text-white">QRIS_ATAG &amp; Switching</div>
+          <div class="text-[11px] text-zinc-400 mt-1">http://twscoreba:5000/</div>
+        </div>
+        <div class="rounded-xl bg-zinc-950/90 border border-zinc-800 p-3">
+          <div class="font-bold text-white">Temenos Core R24</div>
+          <div class="text-[11px] text-zinc-400 mt-1">EnquiryAccountTWS &amp; FT</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

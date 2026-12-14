@@ -1441,24 +1441,30 @@ EOF
 # ------------------------------------------------------------------------------
 # 8. Initialize Git Repository & Create Initial Commit (Safe Fallback for Identity)
 # ------------------------------------------------------------------------------
-echo "🔧 Initializing Git repository..."
-if [ ! -d .git ]; then
-  git init -q
-  git branch -M main
-fi
-
-if ! git config user.name >/dev/null 2>&1; then
-  git config user.name "Bale BTN SRE Bot"
-fi
-if ! git config user.email >/dev/null 2>&1; then
-  git config user.email "sre-bot@btn.co.id"
-fi
-
-git add .
-if git diff --cached --quiet; then
-  echo "ℹ️  No new changes to commit."
+# Skip nested git init when this directory already lives inside another repo.
+# A nested .git makes the parent record a gitlink instead of the actual files.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && [ ! -d .git ]; then
+  echo "ℹ️  Already inside a Git repository; skipping nested git init."
 else
-  git commit -q -m "feat: initialize Bale BTN SRE Command Center, MCP agent, and architecture diagrams"
+  echo "🔧 Initializing Git repository..."
+  if [ ! -d .git ]; then
+    git init -q
+    git branch -M main
+  fi
+
+  if ! git config user.name >/dev/null 2>&1; then
+    git config user.name "Bale BTN SRE Bot"
+  fi
+  if ! git config user.email >/dev/null 2>&1; then
+    git config user.email "sre-bot@btn.co.id"
+  fi
+
+  git add .
+  if git diff --cached --quiet; then
+    echo "ℹ️  No new changes to commit."
+  else
+    git commit -q -m "feat: initialize Bale BTN SRE Command Center, MCP agent, and architecture diagrams"
+  fi
 fi
 
 echo ""

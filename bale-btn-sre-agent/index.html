@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bale BTN — Autonomous SRE Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { transition: background-color 0.2s ease, color 0.2s ease; }
+    .topology-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .topology-scroll::-webkit-scrollbar-track { background: rgba(113, 113, 122, 0.12); border-radius: 9999px; }
+    .topology-scroll::-webkit-scrollbar-thumb { background: rgba(113, 113, 122, 0.4); border-radius: 9999px; }
+    .topology-scroll::-webkit-scrollbar-thumb:hover { background: rgba(113, 113, 122, 0.65); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0f1115] dark:text-zinc-100 min-h-screen antialiased selection:bg-sky-500/30">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- TOP STICKY HEADER & CHAOS SIMULATOR TOOLBAR -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#15181e]/95 backdrop-blur border-b border-slate-200 dark:border-zinc-800 px-4 lg:px-6 py-3.5 shadow-sm dark:shadow-none">
+    <div class="max-w-[1640px] mx-auto flex flex-col gap-3">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="p-1.5 rounded-lg bg-gradient-to-br from-sky-100 to-amber-100 dark:from-sky-500/20 dark:to-amber-500/20 border border-sky-300 dark:border-sky-500/40">
+              <svg class="w-5 h-5 text-sky-700 dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+            </div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Bale BTN — Autonomous SRE Command Center
+            </h1>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gradient-to-r from-sky-100 via-blue-50 to-amber-100 dark:from-sky-950 dark:via-blue-900/70 dark:to-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-400/70 dark:border-amber-400/40">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              Bank Tabungan Negara • OpenShift Prod
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1 sm:ml-10">
+            AppDynamics Mobile RUM + APM Business Journey + OpenShift Cluster MCP + Temenos Core R24
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+            MCP Connected: AppD + OCP
+          </span>
+
+          <span id="incident-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40">
+            <span id="incident-badge-text">1 Active Incident (/inquiry 3.5% Fail)</span>
+          </span>
+
+          <button
+            id="theme-toggle-btn"
+            onclick="toggleTheme()"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-800 dark:text-amber-300 border border-slate-300 dark:border-zinc-700 transition-colors cursor-pointer"
+          >
+            <span id="theme-toggle-label">Light Mode</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-zinc-800/90">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-500 mr-1">
+            SRE Simulators:
+          </span>
+          <button onclick="simulateInquirySpike()" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 text-xs font-semibold cursor-pointer">
+            Simulate /inquiry Spike
+          </button>
+          <button onclick="simulateTwscorebaStall()" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-500/15 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-500/40 text-xs font-semibold cursor-pointer">
+            Simulate twscoreba:5000 Stall
+          </button>
+          <button onclick="simulateMobileSpike()" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-500/15 dark:hover:bg-sky-500/25 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-500/40 text-xs font-semibold cursor-pointer">
+            Simulate Mobile Crash/Carrier Spike
+          </button>
+          <button onclick="instrumentQrisOp()" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 text-xs font-semibold cursor-pointer">
+            Instrument /qris/op
+          </button>
+          <button onclick="resetBaseline()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-200 border border-slate-300 dark:border-zinc-700 text-xs font-semibold cursor-pointer">
+            Reset Baseline
+          </button>
+        </div>
+
+        <div class="text-[11px] font-mono text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Live Telemetry Stream: <strong id="live-clock">Active</strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1640px] mx-auto px-4 lg:px-6 pt-5 space-y-5">
+    <!-- MOBILE RUM EXPERIENCE BAR -->
+    <section class="rounded-xl p-4 border bg-gradient-to-r from-sky-50 via-white to-white dark:from-sky-950/40 dark:via-[#161920] dark:to-[#161920] border-sky-200 dark:border-sky-500/30 shadow-sm dark:shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-zinc-800">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+          AppDynamics Mobile RUM — Bale BTN Customer Experience
+          <span class="px-2 py-0.5 rounded text-[11px] font-mono bg-sky-100 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-500/30">
+            v4.8.2 (iOS &amp; Android)
+          </span>
+        </h2>
+        <div class="flex items-center gap-2">
+          <span id="mobile-flag-pill" class="hidden px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30">
+            Remote Flag Active: Adaptive Retry Backoff (12s)
+          </span>
+          <button onclick="selectNodeById('mobile_android')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 dark:bg-sky-600/20 dark:hover:bg-sky-600/30 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-500/40 text-xs font-semibold cursor-pointer">
+            Inspect Mobile Crashes &amp; Traces →
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+        <div class="rounded-lg p-3 border bg-slate-50 dark:bg-zinc-950/90 border-slate-200 dark:border-zinc-800">
+          <div class="text-[11px] text-slate-600 dark:text-zinc-400">Crash-Free Sessions</div>
+          <div id="kpi-crash-free" class="text-lg font-mono font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">99.84%</div>
+          <div class="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5">SLO: ≥ 99.75%</div>
+        </div>
+        <div class="rounded-lg p-3 border bg-slate-50 dark:bg-zinc-950/90 border-slate-200 dark:border-zinc-800">
+          <div class="text-[11px] text-slate-600 dark:text-zinc-400">ANR / UI Freezes</div>
+          <div id="kpi-anr" class="text-lg font-mono font-extrabold text-slate-900 dark:text-zinc-100 mt-1">0.12%</div>
+          <div class="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5">Main Thread Watchdog</div>
+        </div>
+        <div class="rounded-lg p-3 border bg-slate-50 dark:bg-zinc-950/90 border-slate-200 dark:border-zinc-800">
+          <div class="text-[11px] text-slate-600 dark:text-zinc-400">Cold App Launch</div>
+          <div id="kpi-launch" class="text-lg font-mono font-extrabold text-slate-900 dark:text-zinc-100 mt-1">1.42s</div>
+          <div class="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5">p90 Biometric + Home</div>
+        </div>
+        <div class="rounded-lg p-3 border bg-slate-50 dark:bg-zinc-950/90 border-slate-200 dark:border-zinc-800">
+          <div class="text-[11px] text-slate-600 dark:text-zinc-400">App Opens / Min</div>
+          <div id="kpi-opens" class="text-lg font-mono font-extrabold text-sky-700 dark:text-sky-300 mt-1">14,280 rpm</div>
+          <div class="text-[10px] text-slate-500 dark:text-zinc-500 mt-0.5">Active Retail Sessions</div>
+        </div>
+        <div class="col-span-2 sm:col-span-3 rounded-lg p-3 border bg-slate-50 dark:bg-zinc-950/90 border-slate-200 dark:border-zinc-800 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] text-slate-600 dark:text-zinc-400 mb-2">
+            <span class="font-semibold">Carrier Latency &amp; Network Error Breakdown</span>
+            <span class="font-mono text-[10px] text-slate-500 dark:text-zinc-500">RT / HTTP Err</span>
+          </div>
+          <div id="carrier-pills-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- END-TO-END APPDYNAMICS BUSINESS JOURNEY TOPOLOGY -->
+    <section class="rounded-xl p-4 border bg-white dark:bg-[#161920] border-slate-200 dark:border-zinc-800 shadow-sm dark:shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200 dark:border-zinc-800">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+          End-to-End Business Journey Topology — Mobile App → OpenShift → Temenos Core R24
+        </h2>
+        <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-600 dark:text-zinc-400">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-600"></span> Mobile RUM</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#65b32e]"></span> Healthy SLA</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#f5c71a]"></span> Warning (&gt;2% Fail)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-red-600"></span> Critical Breach</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-600"></span> External Backend</span>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <div class="flex items-center justify-between text-xs font-semibold mb-2.5">
+          <span class="text-sky-700 dark:text-sky-300">QRIS On Us End-to-End Transaction Flow (Click any node to inspect telemetry)</span>
+          <span class="text-[11px] font-mono text-slate-500 dark:text-zinc-500">Scroll horizontally →</span>
+        </div>
+        <div id="primary-topology-row" class="flex items-stretch gap-1.5 overflow-x-auto topology-scroll pb-3 pt-1"></div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-200 dark:border-zinc-800/90">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-4 overflow-x-auto topology-scroll pb-1">
+          <div class="rounded-lg border px-3.5 py-2.5 bg-slate-50 dark:bg-zinc-950/90 border-slate-200 dark:border-zinc-800 flex items-center gap-3 shrink-0">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider font-bold text-amber-600 dark:text-amber-400">Secondary Core Settlement Branch</div>
+              <div class="text-xs font-bold text-slate-900 dark:text-zinc-100">Funds Transfer &amp; FTMS Fraud Screening</div>
+              <div class="text-[11px] font-mono text-slate-500 dark:text-zinc-400">Async &amp; Core Posting from ESB Payment</div>
+            </div>
+            <div class="pl-2 border-l border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400 font-mono text-xs">↳</div>
+          </div>
+          <div id="secondary-topology-row" class="flex items-stretch gap-1.5 shrink-0"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM SPLIT GRID -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 rounded-xl p-5 border bg-white dark:bg-[#161920] border-slate-200 dark:border-zinc-800 shadow-sm dark:shadow-xl flex flex-col justify-between">
+        <div id="inspector-panel-content"></div>
+      </div>
+      <div class="lg:col-span-7 rounded-xl p-5 border bg-white dark:bg-[#161920] border-slate-200 dark:border-zinc-800 shadow-sm dark:shadow-xl flex flex-col justify-between">
+        <div id="rca-panel-content"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- THREAD DUMP MODAL -->
+  <div id="thread-dump-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#181b22] border border-slate-300 dark:border-zinc-700 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950">
+        <h3 id="modal-title" class="text-sm font-bold text-slate-900 dark:text-white">JVM Thread Dump &amp; Call Graph Snapshot</h3>
+        <button onclick="closeThreadDumpModal()" class="px-2 py-1 rounded-lg text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div id="modal-finding" class="text-xs border px-3.5 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-200"></div>
+        <pre id="modal-stack-trace" class="bg-slate-900 dark:bg-zinc-950 border border-slate-800 rounded-xl p-4 text-[11px] font-mono text-zinc-200 overflow-x-auto max-h-[340px] leading-relaxed"></pre>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 flex justify-end gap-2">
+        <button onclick="closeThreadDumpModal(); approveRollingRestart();" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">
+          Approve Rolling Restart
+        </button>
+        <button onclick="closeThreadDumpModal()" class="px-3.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-semibold cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function initTheme() {
+      let savedTheme = 'dark';
+      try { savedTheme = localStorage.getItem('bale_btn_sre_theme') || 'dark'; } catch (e) {}
+      applyTheme(savedTheme);
+    }
+
+    function applyTheme(mode) {
+      const htmlEl = document.documentElement;
+      const label = document.getElementById('theme-toggle-label');
+      if (mode === 'dark') {
+        htmlEl.classList.add('dark');
+        if (label) label.textContent = 'Light Mode';
+      } else {
+        htmlEl.classList.remove('dark');
+        if (label) label.textContent = 'Dark Mode';
+      }
+      try { localStorage.setItem('bale_btn_sre_theme', mode); } catch (e) {}
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'light' : 'dark');
+    }
+
+    const state = {
+      selectedNodeId: 'inquiry',
+      mobileFlagActive: false,
+      rolloutInProgress: false,
+      rolloutStep: 0,
+      rolloutSteps: [
+        'Authenticating OpenShift MCP ServiceAccount (sre-agent-sa)...',
+        'Cordoning degraded pods & draining in-flight QRIS transactions...',
+        'Rolling out fresh pod replicas with clean HikariCP connection pools...',
+        'Verifying AppDynamics BT & Mobile RUM error rates return below SLA...',
+      ],
+      mobileRum: {
+        crashFree: '99.84%',
+        anrRate: '0.12%',
+        coldLaunch: '1.42s',
+        appOpens: '14,280 rpm',
+        carriers: [
+          { name: 'Telkomsel 5G/4G', rt: '42ms', err: '0.1%', status: 'healthy' },
+          { name: 'Indosat Ooredoo', rt: '58ms', err: '0.2%', status: 'healthy' },
+          { name: 'XL Axiata', rt: '51ms', err: '0.1%', status: 'healthy' },
+          { name: 'Wi-Fi / Fiber', rt: '24ms', err: '0.0%', status: 'healthy' },
+        ],
+        stackTraces: [
+          {
+            file: 'QrisScannerFragment.kt (Android v4.8.2)',
+            exception: 'java.net.SocketTimeoutException: timeout reading /api/v2/qris/inquiry',
+            users: '412 impacted users',
+            code: 'at okhttp3.internal.http2.Http2Stream$StreamTimeout.newTimeoutException(Http2Stream.kt:677)\nat com.btn.bale.qris.ui.QrisScannerFragment.onQrDecoded(QrisScannerFragment.kt:148)\n// Correlated singularityheader: appd-bale-qris-9941a8f2',
+          },
+          {
+            file: 'QRISInquiryCoordinator.swift (iOS v4.8.2)',
+            exception: 'NSURLErrorDomain Code=-1001 "The request timed out."',
+            users: '189 impacted users',
+            code: '0  libsystem_kernel.dylib  __psynch_cvwait + 8\n1  CFNetwork               _CFURLConnectionSendSynchronousRequest + 412\n2  BaleBTN                 QRISInquiryCoordinator.fetchMerchantProfile(qrPayload:) + 214',
+          },
+        ],
+        traceCorrelation: {
+          header: 'singularityheader: guid=bale-btn-48192*ctrl=appd-prod*app=Bale-BTN*bt=/inquiry',
+          mobileHop: 'Bale BTN Android/iOS (140ms network edge)',
+          openShiftHop: 'bale-qris-prod / qris-inquiry-svc-7d9f8b-x2k9p (HikariCP 48/50)',
+          coreHop: 'QRIS_ATAG (http://twscoreba:5000/) → Temenos Core R24 (0.06s)',
+        },
+      },
+      primaryNodes: [
+        { id: 'mobile_ios', type: 'mobile', title: 'Bale BTN iOS', endpoint: 'v4.8.2 • iOS 16-18', rt: '0.11s', success: '99.9%', fail: '0.1%', status: 'mobile', ns: 'rum-ios-sdk', deployment: 'BaleBTN.ipa (App Store)', pods: '5,420 active sessions', restarts: 0, cpu: 24, mem: 41, hikariActive: 0, hikariMax: 0, logs: ['13:02:11 RUM [iOS-v4.8.2] FaceID auth completed in 310ms', '13:02:14 RUM [iOS-v4.8.2] POST /qris/inquiry HTTP 200 (108ms)'] },
+        { id: 'mobile_android', type: 'mobile', title: 'Bale BTN Android', endpoint: 'v4.8.2 • Android 12-15', rt: '0.14s', success: '99.8%', fail: '0.2%', status: 'mobile', ns: 'rum-android-sdk', deployment: 'com.btn.mobile.bale (Play Store)', pods: '8,860 active sessions', restarts: 0, cpu: 31, mem: 48, hikariActive: 0, hikariMax: 0, logs: ['13:02:10 RUM [Android-v4.8.2] CameraX QR frame decoded in 42ms', '13:02:13 WARN [Android-v4.8.2] OkHttp retry #1 triggered on /inquiry'] },
+        { id: 'scan', type: 'apm', title: 'Bale BTN SCAN', endpoint: '/scan', rt: '0.03s', success: '99.24%', fail: '0.8%', status: 'healthy', ns: 'bale-bff-prod', deployment: 'bale-qris-scan-bff', pods: '4/4 Ready', restarts: 0, cpu: 32, mem: 51, hikariActive: 14, hikariMax: 50, logs: ['13:02:11 INFO QrisScanController : EMVCo QR parsed in 19ms', '13:02:17 INFO AccessFilter : POST /scan 200 duration=28ms'] },
+        { id: 'inquiry', type: 'apm', title: 'Inquiry QRIS', endpoint: '/inquiry', rt: '0.07s', success: '96.51%', fail: '3.5%', status: 'warning', ns: 'bale-qris-prod', deployment: 'qris-inquiry-svc', pods: '6/6 Ready', restarts: 2, cpu: 79, mem: 84, hikariActive: 48, hikariMax: 50, logs: ['13:02:09 WARN [HikariPool-1] total=50, active=48, idle=2, waiting=14', '13:02:12 ERROR AtagHttpClient : SocketTimeoutException calling http://twscoreba:5000/inquiry'] },
+        { id: 'payment', type: 'apm', title: 'QRIS ONUS-Payment', endpoint: '/payment', rt: '1.07s', success: '99.9%', fail: '0.0%', status: 'healthy', ns: 'bale-qris-prod', deployment: 'qris-onus-payment', pods: '8/8 Ready', restarts: 0, cpu: 45, mem: 60, hikariActive: 21, hikariMax: 60, logs: ['13:02:11 INFO PaymentOrchestrator : Core debit posted in 1068ms', '13:02:17 INFO AccessFilter : POST /payment 200 OK'] },
+        { id: 'apigw_qris', type: 'apm', title: 'API GW BYOND-QRIS', endpoint: '/payment', rt: '0.70s', success: '100%', fail: '0.0%', status: 'healthy', ns: 'bale-apigw-prod', deployment: 'apigw-qris-gateway', pods: '6/6 Ready', restarts: 0, cpu: 28, mem: 44, hikariActive: 11, hikariMax: 40, logs: ['13:02:11 INFO UpstreamProxy : Forwarded /payment to btn-esb-prod (695ms)'] },
+        { id: 'esb', type: 'apm', title: 'ESB Payment', endpoint: '/payment', rt: '0.80s', success: '100%', fail: '0.0%', status: 'healthy', ns: 'btn-esb-prod', deployment: 'btn-esb-qris-router', pods: '5/5 Ready', restarts: 0, cpu: 39, mem: 56, hikariActive: 17, hikariMax: 50, logs: ['13:02:12 INFO QrisIsoRoute : Core response RC=00 received in 795ms'] },
+        { id: 'qris_gw_out', type: 'apm', title: 'QRIS GW Outbound', endpoint: '/qris/op', rt: 'N/A', success: 'N/A', fail: 'N/A', status: 'uninstrumented', ns: 'bale-qris-gw', deployment: 'qris-gw-outbound', pods: '3/3 Ready', restarts: 0, cpu: 21, mem: 38, hikariActive: 6, hikariMax: 30, logs: ['13:02:05 WARN [AppD-Agent] BT /qris/op excluded by 200-BT auto-discovery ceiling'] },
+        { id: 'qris_atag', type: 'backend', title: 'QRIS_ATAG', endpoint: 'http://twscoreba:5000/', rt: '0.18s', success: '99.8%', fail: '0.2%', status: 'backend', ns: 'external-core', deployment: 'twscoreba-listener (Core DMZ)', pods: 'Active-Active VIP', restarts: 0, cpu: 61, mem: 70, hikariActive: 82, hikariMax: 120, logs: ['13:02:12 WARN [ATAG-5000] ListenQueue : TCP backlog at 80% capacity on port 5000'] },
+        { id: 'apigw_r24', type: 'apm', title: 'API GW R24-Inquiry', endpoint: 'EnquiryAccountTWS', rt: '0.07s', success: '100%', fail: '0.0%', status: 'healthy', ns: 'bale-apigw-prod', deployment: 'apigw-r24-tws-connector', pods: '4/4 Ready', restarts: 0, cpu: 24, mem: 42, hikariActive: 10, hikariMax: 40, logs: ['13:02:11 INFO TwsSoapProxy : EnquiryAccountTWS dispatched (68ms)'] },
+        { id: 'temenos_r24', type: 'apm', title: 'Temenos Core R24', endpoint: 'EnquiryAccountTWS', rt: '0.06s', success: '100%', fail: '0.0%', status: 'healthy', ns: 'btn-core-r24', deployment: 't24-tafj-ejb-cluster', pods: '12/12 Active', restarts: 0, cpu: 37, mem: 63, hikariActive: 29, hikariMax: 100, logs: ['13:02:11 INFO OFS.PROCESSOR : ENQUIRY.SELECT ACCT.BAL processed in 58ms'] },
+      ],
+      secondaryNodes: [
+        { id: 'ftms_process', type: 'apm', title: 'FTMS Process', endpoint: 'Fraud / AML Check', rt: '0.09s', success: '100%', fail: '0.0%', status: 'healthy', ns: 'btn-ftms-prod', deployment: 'ftms-realtime-scoring', pods: '4/4 Ready', restarts: 0, cpu: 30, mem: 48, hikariActive: 12, hikariMax: 40, logs: ['13:02:11 INFO VelocityRuleEngine : AML & fraud check passed in 88ms'] },
+        { id: 'apigw_r24_ft', type: 'apm', title: 'API GW R24-FundsTransfer', endpoint: 'FundsTransfer', rt: '0.30s', success: '100%', fail: '0.0%', status: 'healthy', ns: 'bale-apigw-prod', deployment: 'apigw-r24-fundstransfer', pods: '6/6 Ready', restarts: 0, cpu: 35, mem: 50, hikariActive: 15, hikariMax: 50, logs: ['13:02:11 INFO R24FundsTransfer : Core posting confirmed in 298ms'] },
+        { id: 'temenos_r24_ft', type: 'apm', title: 'Temenos R24-FundsTransfer', endpoint: 'FundsTransfer', rt: '0.30s', success: '100%', fail: '0.0%', status: 'healthy', ns: 'btn-core-r24', deployment: 't24-ft-posting-engine', pods: '12/12 Active', restarts: 0, cpu: 47, mem: 66, hikariActive: 40, hikariMax: 100, logs: ['13:02:11 INFO FUNDS.TRANSFER : Debited customer CASA / Credited QRIS GL'] },
+      ],
+      incident: {
+        id: 'INC-2026-8841',
+        status: 'OPEN',
+        severity: 'WARNING',
+        confidence: 92,
+        rootCauseHop: 'Inquiry QRIS (/inquiry) → QRIS_ATAG (twscoreba:5000)',
+        summary: 'HTTP 504 Gateway Timeouts rose to 3.5% on /inquiry due to HikariCP pool saturation (48/50 active connections) in bale-qris-prod waiting on twscoreba:5000, triggering OkHttp retries on Bale BTN Android/iOS.',
+        evidence: [
+          'AppDynamics BT /inquiry: 3.5% failure rate (HTTP 504 / SocketTimeoutException on http://twscoreba:5000/)',
+          'OpenShift Pod qris-inquiry-svc (ns: bale-qris-prod): HikariPool-1 active connections 48/50 (14 threads queued)',
+          'Mobile RUM (v4.8.2): 601 users experienced SocketTimeoutException in QrisScannerFragment.kt / QRISInquiryCoordinator.swift',
+          'Temenos Core R24 EnquiryAccountTWS remains healthy at 0.06s (isolates bottleneck to bale-qris-prod socket pool)',
+        ],
+        recommendedAction: 'Approve Rolling Restart of qris-inquiry-svc (bale-qris-prod) & enable Mobile Retry Backoff Flag',
+      },
+    };
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'critical'
+        ? 'bg-red-50 dark:bg-red-950/95 border-red-400 dark:border-red-500 text-red-900 dark:text-red-100'
+        : type === 'warning'
+        ? 'bg-amber-50 dark:bg-amber-950/95 border-amber-400 text-amber-900 dark:text-amber-100'
+        : 'bg-emerald-50 dark:bg-emerald-950/95 border-emerald-400 dark:border-emerald-500 text-emerald-900 dark:text-emerald-100';
+      el.className = `px-4 py-3 rounded-lg border shadow-xl text-xs font-semibold flex items-center gap-2 transition-all ${colors}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3800);
+    }
+
+    function renderCarrierPills() {
+      const grid = document.getElementById('carrier-pills-grid');
+      if (!grid) return;
+      grid.innerHTML = state.mobileRum.carriers.map((c) => {
+        const badgeStyle = c.status === 'critical'
+          ? 'bg-red-50 dark:bg-red-950/60 border-red-300 dark:border-red-500/50 text-red-800 dark:text-red-200'
+          : c.status === 'warning'
+          ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-200'
+          : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300';
+        return `<div class="rounded px-2 py-1.5 border text-[10px] font-mono ${badgeStyle}"><div class="font-sans text-[10px] text-slate-500 dark:text-zinc-400 truncate">${c.name}</div><div class="font-bold mt-0.5">${c.rt} <span class="opacity-75 font-normal">/ ${c.err}</span></div></div>`;
+      }).join('');
+      document.getElementById('kpi-crash-free').textContent = state.mobileRum.crashFree;
+      document.getElementById('kpi-anr').textContent = state.mobileRum.anrRate;
+      document.getElementById('kpi-launch').textContent = state.mobileRum.coldLaunch;
+      document.getElementById('kpi-opens').textContent = state.mobileRum.appOpens;
+      const flagPill = document.getElementById('mobile-flag-pill');
+      state.mobileFlagActive ? flagPill.classList.remove('hidden') : flagPill.classList.add('hidden');
+    }
+
+    function buildNodeCardHTML(node) {
+      const isSelected = state.selectedNodeId === node.id;
+      const ringClass = isSelected ? 'ring-2 ring-amber-500 dark:ring-amber-400 shadow-lg shadow-amber-500/20' : '';
+      let cardSurface = 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-sky-400 dark:hover:border-sky-500/60 shadow-sm dark:shadow-none';
+      if (node.status === 'mobile') cardSurface = 'border-sky-400 dark:border-sky-500/80 bg-gradient-to-b from-sky-50 to-white dark:from-sky-950/50 dark:to-zinc-900 shadow-sm';
+      else if (node.status === 'warning' || node.status === 'mobile_warning') cardSurface = 'border-amber-400 dark:border-amber-400/90 bg-white dark:bg-zinc-900 shadow-sm';
+      else if (node.status === 'critical') cardSurface = 'border-red-500 bg-red-50/30 dark:bg-zinc-900 shadow-md shadow-red-500/20';
+      else if (node.status === 'uninstrumented') cardSurface = 'border-slate-300 dark:border-zinc-700 border-dashed bg-slate-100/80 dark:bg-zinc-900/60 opacity-85';
+      else if (node.status === 'backend') cardSurface = 'border-orange-400 dark:border-orange-500/80 bg-orange-50/40 dark:bg-zinc-900 shadow-sm';
+
+      const isMobile = node.type === 'mobile';
+      const rtBg = node.status === 'critical' ? 'bg-red-600 text-white' : isMobile ? 'bg-sky-600 text-white' : 'bg-[#65b32e] text-zinc-950';
+      const failBg = (node.status === 'warning' || node.status === 'mobile_warning') ? 'bg-[#f5c71a] text-zinc-950' : node.status === 'critical' ? 'bg-red-600 text-white' : 'bg-[#65b32e] text-zinc-950';
+
+      let bodyHTML = '';
+      if (node.status === 'backend') {
+        bodyHTML = `<div class="my-auto py-1"><div class="rounded-md bg-gradient-to-r from-orange-600 to-amber-600 px-2.5 py-2.5 text-center border border-orange-400/40 shadow-inner"><div class="text-[11px] font-mono font-bold text-white break-all leading-tight">${node.endpoint}</div><div class="mt-1.5 flex items-center justify-center gap-2 text-[10px] font-mono text-orange-100"><span>RT: ${node.rt}</span><span>•</span><span>Fail: ${node.fail}</span></div></div></div>`;
+      } else if (node.status === 'uninstrumented') {
+        bodyHTML = `<div class="space-y-1.5"><div class="rounded border border-slate-300 dark:border-zinc-700 bg-slate-200/80 dark:bg-zinc-800/90 py-2 px-2 text-center"><div class="text-[9px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">Response Time</div><div class="text-sm font-mono font-bold text-slate-400 dark:text-zinc-500 mt-0.5">N/A</div></div><button onclick="event.stopPropagation(); instrumentQrisOp();" class="w-full py-1.5 px-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold transition-colors cursor-pointer">Instrument /qris/op</button></div>`;
+      } else {
+        bodyHTML = `<div class="space-y-1.5"><div class="rounded px-2 py-1.5 text-center ${rtBg}"><div class="text-[9px] font-semibold uppercase tracking-wide opacity-85">${isMobile ? 'Avg Network RT' : 'Response Time'}</div><div class="text-base font-mono font-extrabold leading-tight">${node.rt}</div></div><div class="grid grid-cols-2 gap-1.5 font-mono"><div class="rounded bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700/80 px-1.5 py-1 text-center"><div class="text-[9px] font-sans text-slate-500 dark:text-zinc-400">${isMobile ? 'Crash-Free' : 'Success'}</div><div class="text-xs font-bold text-slate-900 dark:text-zinc-100">${node.success}</div></div><div class="rounded px-1.5 py-1 text-center ${failBg}"><div class="text-[9px] font-sans font-semibold opacity-85">${isMobile ? 'Net Fail' : 'Failure'}</div><div class="text-xs font-extrabold">${node.fail}</div></div></div></div>`;
+      }
+
+      return `<div onclick="selectNodeById('${node.id}')" class="w-[182px] shrink-0 rounded-lg border p-2.5 cursor-pointer transition-all duration-150 hover:-translate-y-0.5 flex flex-col justify-between ${cardSurface} ${ringClass}"><div class="mb-2"><div class="flex items-center justify-between gap-1"><span class="text-xs font-bold text-slate-900 dark:text-zinc-100 truncate">${node.title}</span></div><div class="text-[10px] font-mono text-slate-500 dark:text-zinc-400 truncate mt-0.5">${node.endpoint}</div></div>${bodyHTML}<div class="mt-2 pt-1 border-t border-slate-200 dark:border-zinc-800/90 flex items-center justify-between text-[10px]"><span class="text-sky-600 dark:text-sky-400 underline">${isMobile ? 'RUM' : 'Trace'}</span><span class="font-mono text-slate-500 dark:text-zinc-400 truncate max-w-[115px]">${node.ns}</span></div></div>`;
+    }
+
+    function buildArrowHTML(forwardNum, reverseNum) {
+      return `<div class="flex flex-col items-center justify-center px-0.5 shrink-0 select-none"><div class="flex items-center"><span class="w-4 h-4 rounded-full border border-slate-400 dark:border-zinc-600 text-[9px] font-mono flex items-center justify-center text-slate-700 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-950">${forwardNum}</span><span class="text-slate-500 dark:text-zinc-400 text-xs font-bold">→</span></div><div class="flex items-center mt-1.5"><span class="text-slate-400 dark:text-zinc-500 text-xs font-bold">←</span><span class="w-4 h-4 rounded-full border border-slate-300 dark:border-zinc-700 text-[9px] font-mono flex items-center justify-center text-slate-500 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-950">${reverseNum}</span></div></div>`;
+    }
+
+    function renderTopology() {
+      document.getElementById('primary-topology-row').innerHTML = state.primaryNodes.map((node, idx) => buildNodeCardHTML(node) + (idx < state.primaryNodes.length - 1 ? buildArrowHTML(idx + 1, 22 - idx) : '')).join('');
+      document.getElementById('secondary-topology-row').innerHTML = state.secondaryNodes.map((node, idx) => buildNodeCardHTML(node) + (idx < state.secondaryNodes.length - 1 ? buildArrowHTML(10 + idx, 14 - idx) : '')).join('');
+    }
+
+    function getSelectedNode() {
+      return state.primaryNodes.find((n) => n.id === state.selectedNodeId) || state.secondaryNodes.find((n) => n.id === state.selectedNodeId) || state.primaryNodes[3];
+    }
+
+    function selectNodeById(id) {
+      state.selectedNodeId = id;
+      renderTopology();
+      renderInspectorPanel();
+    }
+
+    function renderInspectorPanel() {
+      const container = document.getElementById('inspector-panel-content');
+      const node = getSelectedNode();
+      if (node.type === 'mobile') {
+        container.innerHTML = `<div><div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200 dark:border-zinc-800"><div><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-sky-100 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-500/40">Mobile RUM Inspector</span><h3 class="text-sm font-bold text-slate-900 dark:text-white mt-1">${node.title}</h3><p class="text-xs text-slate-500 dark:text-zinc-400">${node.deployment} • ${node.pods}</p></div><span class="px-2.5 py-1 rounded bg-sky-50 dark:bg-zinc-950 border border-sky-200 dark:border-zinc-700 text-[11px] font-mono text-sky-800 dark:text-sky-300">${node.ns}</span></div><div class="space-y-2.5 mb-4">${state.mobileRum.stackTraces.map((st) => `<div class="rounded-lg border p-2.5 bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-800"><div class="flex items-center justify-between gap-2 text-[11px]"><span class="font-mono font-bold text-amber-800 dark:text-amber-300 truncate">${st.file}</span><span class="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-500/15 text-red-800 dark:text-red-300 font-mono text-[10px] shrink-0">${st.users}</span></div><div class="text-[11px] font-mono text-red-700 dark:text-red-400 mt-1">${st.exception}</div><pre class="mt-1.5 p-2 rounded bg-slate-900 text-zinc-200 text-[10px] font-mono overflow-x-auto leading-relaxed">${st.code}</pre></div>`).join('')}</div><div class="rounded-lg border p-3 bg-sky-50/80 dark:bg-sky-950/30 border-sky-200 dark:border-sky-500/30 space-y-1"><div class="text-[11px] font-bold text-sky-800 dark:text-sky-300">Distributed Trace Correlation</div><div class="text-[10px] font-mono break-all p-1.5 rounded bg-white dark:bg-zinc-950 border border-sky-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400">${state.mobileRum.traceCorrelation.header}</div></div></div>`;
+        return;
+      }
+      const hikariPct = node.hikariMax > 0 ? Math.min(100, Math.round((node.hikariActive / node.hikariMax) * 100)) : 0;
+      container.innerHTML = `<div><div class="flex items-start justify-between gap-2 pb-3 mb-4 border-b border-slate-200 dark:border-zinc-800"><div><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-300 dark:border-zinc-700">OpenShift Node Inspector</span><h3 class="text-sm font-bold text-slate-900 dark:text-white mt-1">${node.title}</h3><p class="text-xs text-slate-500 dark:text-zinc-400">Endpoint: <span class="font-mono text-sky-700 dark:text-sky-300">${node.endpoint}</span></p></div><span class="px-2.5 py-1 rounded bg-sky-50 dark:bg-zinc-950 border border-sky-200 dark:border-zinc-700 text-[11px] font-mono text-sky-800 dark:text-sky-300">ns: ${node.ns}</span></div><div class="grid grid-cols-3 gap-2 mb-4"><div class="rounded-lg p-2.5 border bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-800"><div class="text-[10px] text-slate-500">Deployment</div><div class="text-[11px] font-mono font-bold mt-0.5 truncate">${node.deployment}</div></div><div class="rounded-lg p-2.5 border bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-800"><div class="text-[10px] text-slate-500">Replicas</div><div class="text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">${node.pods}</div></div><div class="rounded-lg p-2.5 border bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-800"><div class="text-[10px] text-slate-500">Restarts</div><div class="text-[11px] font-mono font-bold mt-0.5">${node.restarts}</div></div></div><div class="space-y-3 rounded-lg p-3.5 mb-4 border bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-800"><div><div class="flex justify-between text-xs mb-1"><span>Container CPU</span><span class="font-mono font-bold">${node.cpu}%</span></div><div class="w-full h-2 rounded-full bg-slate-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-sky-500" style="width:${node.cpu}%"></div></div></div><div><div class="flex justify-between text-xs mb-1"><span>JVM Heap Memory</span><span class="font-mono font-bold">${node.mem}%</span></div><div class="w-full h-2 rounded-full bg-slate-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-purple-500" style="width:${node.mem}%"></div></div></div><div><div class="flex justify-between text-xs mb-1"><span>HikariCP Pool</span><span class="font-mono font-bold">${node.hikariActive}/${node.hikariMax}</span></div><div class="w-full h-2 rounded-full bg-slate-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-amber-400" style="width:${hikariPct}%"></div></div></div></div><div class="rounded-lg p-3 bg-slate-900 dark:bg-zinc-950 border border-slate-800 font-mono text-[11px] space-y-1.5 overflow-x-auto text-zinc-200">${node.logs.map((l) => `<div>${l}</div>`).join('')}</div></div>`;
+    }
+
+    function renderRcaPanel() {
+      const container = document.getElementById('rca-panel-content');
+      const inc = state.incident;
+      const rolloutHTML = (state.rolloutInProgress || state.rolloutStep > 0)
+        ? `<div class="rounded-xl p-3.5 border bg-sky-50/70 dark:bg-zinc-950 border-sky-300 dark:border-sky-500/40 space-y-1.5 font-mono text-[11px]">${state.rolloutSteps.map((s, idx) => `<div class="${state.rolloutStep > idx ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500'}">${state.rolloutStep > idx ? '✓' : '○'} ${s}</div>`).join('')}</div>`
+        : '';
+      container.innerHTML = `<div class="space-y-4"><div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-zinc-800"><h3 class="text-sm font-bold text-slate-900 dark:text-white">Autonomous SRE Agent — Root Cause Analysis &amp; HITL Remediation</h3><span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-300">AI Confidence: ${inc.confidence}%</span></div><div class="rounded-xl border p-4 bg-amber-50 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/40"><div class="flex items-center justify-between mb-2"><span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-400 text-zinc-950">${inc.status === 'RESOLVED' ? 'RESOLVED' : inc.severity} • ${inc.id}</span><span class="text-xs font-mono">Bottleneck: <strong>${inc.rootCauseHop}</strong></span></div><p class="text-xs leading-relaxed">${inc.summary}</p></div><ul class="space-y-2 rounded-xl p-3.5 border bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-800 text-xs">${inc.evidence.map((e, i) => `<li><strong>${i + 1}.</strong> ${e}</li>`).join('')}</ul>${rolloutHTML}<div class="rounded-xl p-4 border bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-800"><div class="text-xs mb-3"><strong>Proposed Action:</strong> <span class="text-sky-700 dark:text-sky-300 font-semibold">${inc.recommendedAction}</span></div><div class="flex flex-wrap items-center gap-2.5"><button onclick="approveRollingRestart()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">Approve Rolling Restart</button><button onclick="enableMobileRetryFlag()" class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer">${state.mobileFlagActive ? 'Mobile Retry Backoff Enabled ✓' : 'Enable Mobile Retry Backoff Flag'}</button><button onclick="openThreadDumpModal()" class="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 border border-slate-300 dark:border-zinc-700 text-xs font-semibold cursor-pointer">View Thread Dump</button></div></div></div>`;
+    }
+
+    function updateIncidentBadge() {
+      const text = document.getElementById('incident-badge-text');
+      text.textContent = state.incident.status === 'RESOLVED' ? '0 Active Incidents • All SLAs Healthy' : `1 Active Incident (${state.incident.id})`;
+    }
+
+    function renderAll() {
+      renderCarrierPills();
+      renderTopology();
+      renderInspectorPanel();
+      renderRcaPanel();
+      updateIncidentBadge();
+    }
+
+    function simulateInquirySpike() {
+      const inquiry = state.primaryNodes.find((n) => n.id === 'inquiry');
+      Object.assign(inquiry, { rt: '0.48s', success: '93.80%', fail: '6.2%', status: 'critical', cpu: 92, mem: 89, hikariActive: 50 });
+      state.incident.severity = 'CRITICAL';
+      state.incident.status = 'OPEN';
+      state.incident.summary = 'Critical spike to 6.2% failure rate on /inquiry. OpenShift pod CPU reached 92% and HikariCP pool is exhausted (50/50 active).';
+      state.selectedNodeId = 'inquiry';
+      renderAll();
+      showToast('Simulated /inquiry critical spike (6.2% fail)!', 'critical');
+    }
+
+    function simulateTwscorebaStall() {
+      const atag = state.primaryNodes.find((n) => n.id === 'qris_atag');
+      Object.assign(atag, { rt: '2.90s', success: '91.2%', fail: '8.8%', status: 'critical', cpu: 94, hikariActive: 118 });
+      state.incident.severity = 'CRITICAL';
+      state.incident.status = 'OPEN';
+      state.incident.rootCauseHop = 'QRIS_ATAG (http://twscoreba:5000/)';
+      state.incident.summary = 'External Core Backend http://twscoreba:5000/ latency jumped to 2.90s (8.8% errors), causing cascading timeouts.';
+      state.selectedNodeId = 'qris_atag';
+      renderAll();
+      showToast('Simulated http://twscoreba:5000/ backend stall!', 'critical');
+    }
+
+    function simulateMobileSpike() {
+      const android = state.primaryNodes.find((n) => n.id === 'mobile_android');
+      Object.assign(android, { rt: '1.65s', success: '98.9%', fail: '4.4%', status: 'mobile_warning' });
+      state.mobileRum.crashFree = '99.12%';
+      state.mobileRum.anrRate = '0.48%';
+      state.mobileRum.carriers[1] = { name: 'Indosat Ooredoo', rt: '890ms', err: '4.6%', status: 'critical' };
+      state.selectedNodeId = 'mobile_android';
+      renderAll();
+      showToast('Simulated Mobile Carrier & Crash spike on Bale BTN Android!', 'warning');
+    }
+
+    function instrumentQrisOp() {
+      const qrisOp = state.primaryNodes.find((n) => n.id === 'qris_gw_out');
+      Object.assign(qrisOp, { rt: '0.14s', success: '100%', fail: '0.0%', status: 'healthy' });
+      state.selectedNodeId = 'qris_gw_out';
+      renderAll();
+      showToast('Instrumented QRIS GW Outbound (/qris/op) with custom AppD BT rule!', 'info');
+    }
+
+    function resetBaseline() {
+      location.reload();
+    }
+
+    function approveRollingRestart() {
+      if (state.rolloutInProgress) return;
+      state.rolloutInProgress = true;
+      state.rolloutStep = 0;
+      renderRcaPanel();
+      const timer = setInterval(() => {
+        state.rolloutStep += 1;
+        if (state.rolloutStep < state.rolloutSteps.length) {
+          renderRcaPanel();
+        } else {
+          clearInterval(timer);
+          state.rolloutInProgress = false;
+          state.primaryNodes.forEach((n) => {
+            if (['warning', 'critical', 'mobile_warning'].includes(n.status)) {
+              if (n.id === 'qris_atag') Object.assign(n, { rt: '0.18s', success: '99.8%', fail: '0.2%', status: 'backend' });
+              else if (n.type === 'mobile') Object.assign(n, { rt: '0.13s', success: '99.9%', fail: '0.1%', status: 'mobile' });
+              else Object.assign(n, { rt: '0.06s', success: '99.96%', fail: '0.04%', status: 'healthy', cpu: 38, hikariActive: 15 });
+            }
+          });
+          state.incident.status = 'RESOLVED';
+          renderAll();
+          showToast('OpenShift Rolling Restart completed & SLA restored!', 'info');
+        }
+      }, 900);
+    }
+
+    function enableMobileRetryFlag() {
+      state.mobileFlagActive = !state.mobileFlagActive;
+      renderAll();
+      showToast(state.mobileFlagActive ? 'Enabled Mobile Retry Backoff Flag (12s)!' : 'Disabled Mobile Retry Backoff Flag.');
+    }
+
+    function openThreadDumpModal() {
+      const node = getSelectedNode();
+      document.getElementById('modal-title').textContent = `JVM & Mobile Call Graph Inspection — ${node.title} (${node.ns})`;
+      document.getElementById('modal-finding').innerHTML = `<strong>SRE Diagnostic Summary:</strong> 14 worker threads parked in <code class="font-mono">HikariPool.getConnection()</code> awaiting socket I/O from <code class="font-mono">http://twscoreba:5000/inquiry</code>.`;
+      document.getElementById('modal-stack-trace').textContent = `"http-nio-8080-exec-19" #142 daemon prio=5 tid=0x00007f8a4c091000 nid=0x11a waiting on condition\n   java.lang.Thread.State: TIMED_WAITING (parking)\n        at com.zaxxer.hikari.pool.HikariPool.getConnection(HikariPool.java:181)\n        at com.btn.bale.qris.AtagRepository.executeInquiry(AtagRepository.java:88)`;
+      document.getElementById('thread-dump-modal').classList.remove('hidden');
+    }
+
+    function closeThreadDumpModal() {
+      document.getElementById('thread-dump-modal').classList.add('hidden');
+    }
+
+    setInterval(() => {
+      const clock = document.getElementById('live-clock');
+      if (clock) clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }, 1000);
+
+    window.addEventListener('DOMContentLoaded', () => { initTheme(); renderAll(); });
+  </script>
+</body>
+</html>
